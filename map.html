@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; }
+    .pulse-wrap { position: relative; width: 28px; height: 28px; }
+    .pulse-ring {
+      position: absolute; inset: 0; border-radius: 50%;
+      background: rgba(26, 115, 232, 0.35);
+      animation: pulse 1.6s infinite;
+    }
+    .pulse-dot {
+      position: absolute; left: 7px; top: 7px; width: 14px; height: 14px;
+      border-radius: 50%; background: #1a73e8; border: 2px solid #fff;
+    }
+    @keyframes pulse {
+      0% { transform: scale(0.6); opacity: 0.9; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+    #btnRecenter {
+      position: fixed; right: 14px; bottom: 18px; z-index: 999;
+      padding: 10px 14px; border: none; border-radius: 10px;
+      background: #ffffff; color: #1a73e8; font-weight: bold;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.28);
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <button id="btnRecenter" onclick="recenter()">Pusatkan</button>
+  <script>
+    let lat = -7.2575, lon = 112.7521, heading = 0, navMode = false, follow = true;
+    const map = L.map('map', { zoomControl: true }).setView([lat, lon], 17);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+
+    const pulseIcon = L.divIcon({
+      className: '',
+      html: '<div class="pulse-wrap"><div class="pulse-ring"></div><div class="pulse-dot"></div></div>',
+      iconSize: [28, 28], iconAnchor: [14, 14]
+    });
+
+    function navIcon(deg) {
+      return L.divIcon({
+        className: '',
+        html: `<div style="transform:rotate(${deg}deg);font-size:28px;line-height:28px;color:#1a73e8;text-shadow:0 0 4px #fff;">➤</div>`,
+        iconSize: [28, 28], iconAnchor: [14, 14]
+      });
+    }
+
+    let marker = L.marker([lat, lon], { icon: pulseIcon }).addTo(map);
+    map.on('dragstart', () => { follow = false; });
+
+    function recenter() {
+      follow = true;
+      map.setView([lat, lon], Math.max(map.getZoom(), 17));
+    }
+
+    window.updatePos = function(newLat, newLon, newHeading, isNav) {
+      lat = newLat; lon = newLon; heading = newHeading; navMode = isNav;
+      marker.setLatLng([lat, lon]);
+      marker.setIcon(navMode ? navIcon(heading) : pulseIcon);
+      if (follow) map.panTo([lat, lon]);
+    };
+  </script>
+</body>
+</html>
